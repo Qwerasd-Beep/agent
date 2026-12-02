@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lawagent}
+      POSTGRES_USER: ${POSTGRES_USER:-lawagent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lawagent} -d ${POSTGRES_DB:-lawagent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend/agent
+      dockerfile: Dockerfile.local
+    environment:
+      SPRING_PROFILES_ACTIVE: lawagent
+      LAW_AGENT_DB_URL: ${LAW_AGENT_DB_URL:-jdbc:postgresql://postgres:5432/lawagent}
+      LAW_AGENT_DB_USERNAME: ${LAW_AGENT_DB_USERNAME:-lawagent}
+      LAW_AGENT_DB_PASSWORD: ${LAW_AGENT_DB_PASSWORD}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      LAW_AGENT_ADMIN_USERNAME: ${LAW_AGENT_ADMIN_USERNAME:-admin}
+      LAW_AGENT_ADMIN_PASSWORD: ${LAW_AGENT_ADMIN_PASSWORD}
+      LAW_AGENT_STORAGE_ROOT: /app/data
+      LAW_AGENT_ALLOWED_ORIGINS: http://localhost
+      LAW_AGENT_SEED_KNOWLEDGE: ${LAW_AGENT_SEED_KNOWLEDGE:-true}
+      LAW_AGENT_MCP_CLIENT_ENABLED: ${LAW_AGENT_MCP_CLIENT_ENABLED:-false}
+      LAW_AGENT_MCP_SERVER_ENABLED: ${LAW_AGENT_MCP_SERVER_ENABLED:-false}
+      LAW_AGENT_MCP_SERVER_URL: ${LAW_AGENT_MCP_SERVER_URL:-http://localhost:8081}
+      LAW_AGENT_MCP_ENDPOINT: ${LAW_AGENT_MCP_ENDPOINT:-/api/mcp}
+      LAW_AGENT_MCP_ALLOWED_SERVERS: ${LAW_AGENT_MCP_ALLOWED_SERVERS:-legal-local}
+      LAW_AGENT_MCP_ALLOWED_TOOLS: ${LAW_AGENT_MCP_ALLOWED_TOOLS:-searchReviewedLaw,lookupReviewedCitation}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    volumes:
+      - law_files:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./fontend
+    ports:
+      - "${APP_PORT:-80}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  law_files:

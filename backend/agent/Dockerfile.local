@@ -1,0 +1,8 @@
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+RUN useradd --system --uid 10001 --create-home lawagent
+COPY target/agent-0.0.1-SNAPSHOT.jar /app/app.jar
+RUN mkdir -p /app/data && chown -R lawagent:lawagent /app
+USER lawagent
+EXPOSE 8081
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

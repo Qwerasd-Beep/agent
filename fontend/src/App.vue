@@ -1,11 +1,27 @@
-<script setup></script>
+<script setup>
+import { useRouter } from 'vue-router'
+import { logout } from './api'
+
+const router = useRouter()
+
+async function signOut() {
+  try {
+    await logout()
+  } finally {
+    await router.push('/login')
+  }
+}
+</script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <header class="topbar">
+    <RouterLink class="brand" to="/cases">法律助手</RouterLink>
+    <nav>
+      <RouterLink to="/cases">我的案件</RouterLink>
+      <button class="link-button" type="button" @click="signOut">退出</button>
+    </nav>
+  </header>
+  <main>
+    <RouterView />
+  </main>
 </template>
-
-<style scoped></style>

@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: agent
+  # 没显式指定 profile 时默认激活 local：
+  # 本机会加载 application-local.yml（已 gitignore，里面是真实 Key），
+  # 服务器/CI 上用 --spring.profiles.active=prod 或环境变量覆盖即可。
+  profiles:
+    default: local
+  datasource:
+    url: ${LAW_AGENT_DB_URL:jdbc:postgresql://localhost:5432/lawagent}
+    username: ${LAW_AGENT_DB_USERNAME:lawagent}
+    password: ${LAW_AGENT_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  session:
+    jdbc:
+      initialize-schema: embedded
+    timeout: 8h
+  ai:
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        dimensions: 1024
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 10000 # Optional: Maximum number of documents per batch
+    dashscope:
+      # 本地开发：application-local.yml 直接写 api-key，默认 profile=local 自动加载
+      # 其它环境：用环境变量 DASHSCOPE_API_KEY 注入
+      # 两者都没有时会启动失败并提示 "DashScope API key must be set."
+      api-key: ${DASHSCOPE_API_KEY:}
+      chat:
+        options:
+          model: qwen-plus
+
+server:
+  port: ${SERVER_PORT:8081}
+  servlet:
+    context-path: /api
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+# springdoc-openapi 项目配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.lawagent
+
+# 启动时是否运行千问调用演示；关闭后不会自动发送聊天消息，也不会产生聊天计费。
+demo:
+  ai:
+    run-on-startup: false
+
+# knife4j 的增强配置
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# 云端知识库 RAG（可选开关）：
+# 1. 先到百炼控制台创建知识库并上传 resources/document 下的文档；
+# 2. 把 knowledgeIndex('恋爱大师') 换成控制台里真实的知识库名称；
+# 3. 取消下面两行注释，重启后 doChatWithRag 会走云端检索。
+# 不配置时，doChatWithRag 自动退回本地 SimpleVectorStore 检索。
+# love-app:
+#   rag:
+#     index-name: 你的知识库名称
+

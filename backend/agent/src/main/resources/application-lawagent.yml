@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: law-agent
+  session:
+    jdbc:
+      initialize-schema: always
+  ai:
+    vectorstore:
+      type: none
+    mcp:
+      client:
+        enabled: ${LAW_AGENT_MCP_CLIENT_ENABLED:false}
+        type: SYNC
+        streamable-http:
+          connections:
+            legal-local:
+              url: ${LAW_AGENT_MCP_SERVER_URL:http://localhost:8081}
+              endpoint: ${LAW_AGENT_MCP_ENDPOINT:/api/mcp}
+      server:
+        enabled: ${LAW_AGENT_MCP_SERVER_ENABLED:false}
+        annotation-scanner:
+          enabled: false
+        name: law-agent-legal-knowledge
+        version: 1.0.0
+        type: SYNC
+        protocol: STREAMABLE
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+
+server:
+  port: ${SERVER_PORT:8081}
+
+law-agent:
+  storage-root: ${LAW_AGENT_STORAGE_ROOT:./data}
+  max-upload-bytes: ${LAW_AGENT_MAX_UPLOAD_BYTES:20971520}
+  soft-delete-days: 7
+  monitoring:
+    log-calls: ${LAW_AGENT_LOG_CALLS:false}
+  knowledge:
+    top-k: 8
+    similarity-threshold: 0.25
+    seed-on-startup: ${LAW_AGENT_SEED_KNOWLEDGE:true}
+  bootstrap-admin:
+    username: ${LAW_AGENT_ADMIN_USERNAME:admin}
+    password: ${LAW_AGENT_ADMIN_PASSWORD:change-me-now}
+  allowed-origins: ${LAW_AGENT_ALLOWED_ORIGINS:http://localhost:5173}
+  features:
+    agent:
+      workflow-enabled: ${LAW_AGENT_WORKFLOW_ENABLED:true}
+      max-steps: 8
+    rag:
+      query-rewrite-enabled: ${LAW_AGENT_QUERY_REWRITE_ENABLED:true}
+      multi-query-enabled: ${LAW_AGENT_MULTI_QUERY_ENABLED:true}
+      max-expanded-queries: 3
+      provider: ${LAW_AGENT_RAG_PROVIDER:local}
+      max-chunk-chars: 4000
+      cloud:
+        enabled: ${LAW_AGENT_CLOUD_RAG_ENABLED:false}
+        index-name: ${LEGAL_CLOUD_INDEX_NAME:}
+    mcp:
+      client-enabled: ${LAW_AGENT_MCP_CLIENT_ENABLED:false}
+      allowed-servers: ${LAW_AGENT_MCP_ALLOWED_SERVERS:}
+      allowed-tools: ${LAW_AGENT_MCP_ALLOWED_TOOLS:searchReviewedLaw,lookupReviewedCitation}
+    official-sources:
+      allowed-domains: ${LAW_AGENT_OFFICIAL_DOMAINS:www.gov.cn,npc.gov.cn,www.court.gov.cn,www.spp.gov.cn,www.moj.gov.cn}
+      max-response-bytes: 2097152
+      max-text-chars: 30000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
